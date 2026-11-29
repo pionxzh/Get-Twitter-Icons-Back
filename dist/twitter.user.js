@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Get Twitter Icons Back
 // @namespace    Pionxzh
-// @version      1.9.1
+// @version      1.10.0
 // @author       Pionxzh
 // @description  Brings back the blue bird icon on Twitter. No more 𝕏.
 // @license      MIT
@@ -38,6 +38,7 @@
         'M15.704 8.99c.457-.05.891-.17 1.296-.35-.302.45-.685.84-1.125 1.15.004.1.006.19.006.29 0 2.94-2.269 6.32-6.421 6.32-1.274 0-2.46-.37-3.459-1 .177.02.357.03.539.03 1.057 0 2.03-.35 2.803-.95-.988-.02-1.821-.66-2.109-1.54.138.03.28.04.425.04.206 0 .405-.03.595-.08-1.033-.2-1.811-1.1-1.811-2.18v-.03c.305.17.652.27 1.023.28-.606-.4-1.004-1.08-1.004-1.85 0-.4.111-.78.305-1.11 1.113 1.34 2.775 2.22 4.652 2.32-.038-.17-.058-.33-.058-.51 0-1.23 1.01-2.22 2.256-2.22.649 0 1.235.27 1.647.7.514-.1.997-.28 1.433-.54-.168.52-.526.96-.992 1.23zM2 21h15c3.038 0 5.5-2.46 5.5-5.5 0-1.4-.524-2.68-1.385-3.65-.08-.09-.089-.22-.023-.32.574-.87.908-1.91.908-3.03C22 5.46 19.538 3 16.5 3H2v18zM16.5 5C18.433 5 20 6.57 20 8.5c0 1.01-.43 1.93-1.12 2.57-.468.43-.414 1.19.111 1.55.914.63 1.509 1.69 1.509 2.88 0 1.93-1.567 3.5-3.5 3.5H4V5h12.5z'
     var twitterBlue = 'rgb(29,155,240)'
     var twitterGray = 'rgb(231,233,234)'
+    var twitterWhite = 'rgb(255,255,255)'
     var linkMap = {
         'mask-icon': 'https://abs.twimg.com/responsive-web/client-web/icon-svg.168b89da.svg',
         'apple-touch-icon': 'https://abs.twimg.com/responsive-web/client-web/icon-ios.b1fc727a.png',
@@ -56,6 +57,14 @@
         })
     }
     function syncColorScheme() {
+        const theme = document.documentElement.getAttribute('data-theme')
+        if (theme) {
+            document.documentElement.setAttribute(
+                'data-color-scheme',
+                theme === 'light' ? 'light' : 'dark',
+            )
+            return
+        }
         const bgColor = document.body.style.backgroundColor
         if (bgColor === '#FFFFFF' || bgColor === 'rgb(255, 255, 255)')
             document.documentElement.setAttribute('data-color-scheme', 'light')
@@ -72,7 +81,12 @@
     }
     async function doSyncColorScheme() {
         syncColorScheme()
-        new MutationObserver(syncColorScheme).observe(document.body, { attributes: true })
+        const bodyStyleObserver = new MutationObserver(syncColorScheme)
+        bodyStyleObserver.observe(document.body, { attributes: true })
+        bodyStyleObserver.observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['data-theme'],
+        })
     }
     function injectStyle() {
         const style = document.createElement('style')
@@ -105,9 +119,20 @@ svg[data-testid="icon-verified"],
     color: ${twitterBlue};
 }
 
+/* Old Twitter: the Tweet button is solid blue, the Follow button is outlined */
 a[data-testid="SideNav_NewTweet_Button"],
 button[data-testid="tweetButton"],
-button[data-testid="tweetButtonInline"],
+button[data-testid="tweetButtonInline"] {
+    background-color: ${`${twitterBlue}!important`};
+    border: none!important;
+}
+
+a[data-testid="SideNav_NewTweet_Button"] > div,
+button[data-testid="tweetButton"] > div,
+button[data-testid="tweetButtonInline"] > div {
+    color: ${`${twitterWhite}!important`};
+}
+
 button[data-testid="confirmationSheetConfirm"],
 [data-testid="UserCell"] button[data-testid$="-follow"],
 [data-testid="placementTracking"] button[data-testid$="-follow"] {
@@ -115,9 +140,6 @@ button[data-testid="confirmationSheetConfirm"],
     border: ${`2px solid ${twitterBlue}!important`};
 }
 
-a[data-testid="SideNav_NewTweet_Button"] > div,
-button[data-testid="tweetButton"] > div,
-button[data-testid="tweetButtonInline"] > div,
 button[data-testid="confirmationSheetConfirm"] > div,
 [data-testid="UserCell"] button[data-testid$="-follow"] > div,
 [data-testid="placementTracking"] button[data-testid$="-follow"] > div {
@@ -139,6 +161,63 @@ a[aria-label="Premium"] > div > div[dir] > span {
 a[aria-label="Premium"] > div > div[dir] > span:before {
     visibility: visible;
     content: "Twitter Blue";
+}
+
+/* ── New UI (2026-11, base-ui + Tailwind): icons are tagged with data-icon ── */
+
+svg[data-icon="icon-logo-x"] > path {
+    d: path('${twitterBlueBirdIconPath}');
+}
+
+a[href="/home"] svg[data-icon="icon-logo-x"] {
+    color: ${twitterBlue};
+}
+
+[data-color-scheme="dark"] a[href="/home"] svg[data-icon="icon-logo-x"] {
+    color: ${twitterGray};
+}
+
+svg[data-icon="icon-home"] > path {
+    d: path('${twitterHomeIconPath}');
+}
+
+svg[data-icon="icon-home-fill"] > path {
+    d: path('${twitterHomeActiveIconPath}');
+}
+
+/* Premium icon has two paths (badge + check); draw Twitter Blue on the first, hide the rest */
+svg[data-icon="icon-verified-premium"] > path:first-child,
+svg[data-icon="icon-verified-premium-fill"] > path:first-child {
+    d: path('${twitterBlueIconPath}');
+}
+
+svg[data-icon="icon-verified-premium"] > path:not(:first-child),
+svg[data-icon="icon-verified-premium-fill"] > path:not(:first-child) {
+    display: none;
+}
+
+a[aria-label="Premium"] span.text-headline2 {
+    font-size: 0;
+}
+
+a[aria-label="Premium"] span.text-headline2::before {
+    content: "Twitter Blue";
+    /* same formula X uses for .text-headline2 */
+    font-size: calc(17 / var(--x-root-font-size, 16) * 1rem * var(--x-font-scale, 1));
+}
+
+#sidebar-compose-post,
+[data-media-upload-dropzone] form button[data-slot="xds-button"].bg-btn-primary {
+    background-color: ${`${twitterBlue}!important`};
+    border: none!important;
+    color: ${`${twitterWhite}!important`};
+}
+
+/* Follow buttons (profile header, Who to follow, ...): aria-label is "Follow @handle" in every locale */
+button[data-slot="xds-button"].bg-btn-primary[aria-label*=" @"] {
+    background-color: transparent!important;
+    border: ${`2px solid ${twitterBlue}!important`};
+    color: ${`${twitterBlue}!important`};
 }
 `
         document.head.appendChild(style)
@@ -173,13 +252,15 @@ a[aria-label="Premium"] > div > div[dir] > span:before {
                 if (meta && meta.getAttribute('content') !== targetValue)
                     meta.setAttribute('content', targetValue)
             })
-            const shortcut = document.querySelector('link[rel="shortcut icon"]')
+            const shortcut = document.querySelector('link[rel="shortcut icon"], link[rel="icon"]')
             if (shortcut) {
-                const targetValue = document.querySelector(
-                    'a[data-testid="AppTabBar_Notifications_Link"] svg ~ div[aria-live="polite"]',
-                )
-                    ? twitterFaviconWithDot
-                    : twitterFavicon
+                const targetValue =
+                    /^\(\d+\)/.test(document.title) ||
+                    !!document.querySelector(
+                        'a[data-testid="AppTabBar_Notifications_Link"] svg ~ div[aria-live="polite"]',
+                    )
+                        ? twitterFaviconWithDot
+                        : twitterFavicon
                 if (shortcut.getAttribute('href') !== targetValue)
                     shortcut.setAttribute('href', targetValue)
             }
