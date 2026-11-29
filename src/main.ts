@@ -209,7 +209,8 @@ a[aria-label="Premium"] span.text-headline2::before {
 
 #sidebar-compose-post,
 [data-media-upload-dropzone] form button[data-slot="xds-button"].bg-btn-primary,
-[data-who-to-follow] button[data-slot="xds-button"].bg-btn-primary {
+/* Follow buttons (profile header, Who to follow, ...): aria-label is "Follow @handle" in every locale */
+button[data-slot="xds-button"].bg-btn-primary[aria-label*=" @"] {
     background-color: ${oldButtonStyle ? 'transparent!important' : 'rgb(215,219,220)'};
     border: ${oldButtonStyle ? `2px solid ${twitterBlue}!important` : 'inherit'};
     color: ${oldButtonStyle ? `${twitterBlue}!important` : 'inherit'};
