@@ -36,6 +36,7 @@ const twitterBlueIconPath =
 
 const twitterBlue = 'rgb(29,155,240)'
 const twitterGray = 'rgb(231,233,234)'
+const twitterWhite = 'rgb(255,255,255)'
 const oldButtonStyle = true
 
 const linkMap: Record<string, string> = {
@@ -128,9 +129,20 @@ svg[data-testid="icon-verified"],
     color: ${twitterBlue};
 }
 
+/* Old Twitter: the Tweet button is solid blue, the Follow button is outlined */
 a[data-testid="SideNav_NewTweet_Button"],
 button[data-testid="tweetButton"],
-button[data-testid="tweetButtonInline"],
+button[data-testid="tweetButtonInline"] {
+    background-color: ${oldButtonStyle ? `${twitterBlue}!important` : 'rgb(215,219,220)'};
+    border: ${oldButtonStyle ? 'none!important' : 'inherit'};
+}
+
+a[data-testid="SideNav_NewTweet_Button"] > div,
+button[data-testid="tweetButton"] > div,
+button[data-testid="tweetButtonInline"] > div {
+    color: ${oldButtonStyle ? `${twitterWhite}!important` : 'inherit'};
+}
+
 button[data-testid="confirmationSheetConfirm"],
 [data-testid="UserCell"] button[data-testid$="-follow"],
 [data-testid="placementTracking"] button[data-testid$="-follow"] {
@@ -138,9 +150,6 @@ button[data-testid="confirmationSheetConfirm"],
     border: ${oldButtonStyle ? `2px solid ${twitterBlue}!important` : 'inherit'};
 }
 
-a[data-testid="SideNav_NewTweet_Button"] > div,
-button[data-testid="tweetButton"] > div,
-button[data-testid="tweetButtonInline"] > div,
 button[data-testid="confirmationSheetConfirm"] > div,
 [data-testid="UserCell"] button[data-testid$="-follow"] > div,
 [data-testid="placementTracking"] button[data-testid$="-follow"] > div {
@@ -208,7 +217,12 @@ a[aria-label="Premium"] span.text-headline2::before {
 }
 
 #sidebar-compose-post,
-[data-media-upload-dropzone] form button[data-slot="xds-button"].bg-btn-primary,
+[data-media-upload-dropzone] form button[data-slot="xds-button"].bg-btn-primary {
+    background-color: ${oldButtonStyle ? `${twitterBlue}!important` : 'rgb(215,219,220)'};
+    border: ${oldButtonStyle ? 'none!important' : 'inherit'};
+    color: ${oldButtonStyle ? `${twitterWhite}!important` : 'inherit'};
+}
+
 /* Follow buttons (profile header, Who to follow, ...): aria-label is "Follow @handle" in every locale */
 button[data-slot="xds-button"].bg-btn-primary[aria-label*=" @"] {
     background-color: ${oldButtonStyle ? 'transparent!important' : 'rgb(215,219,220)'};
