@@ -63,6 +63,16 @@ function main() {
 }
 
 function syncColorScheme() {
+    // New UI (2026-11): <html data-theme="light|dark|...">
+    const theme = document.documentElement.getAttribute('data-theme')
+    if (theme) {
+        document.documentElement.setAttribute(
+            'data-color-scheme',
+            theme === 'light' ? 'light' : 'dark',
+        )
+        return
+    }
+
     const bgColor = document.body.style.backgroundColor
     if (bgColor === '#FFFFFF' || bgColor === 'rgb(255, 255, 255)') {
         document.documentElement.setAttribute('data-color-scheme', 'light')
@@ -81,6 +91,10 @@ async function doSyncColorScheme() {
     syncColorScheme()
     const bodyStyleObserver = new MutationObserver(syncColorScheme)
     bodyStyleObserver.observe(document.body, { attributes: true })
+    bodyStyleObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme'],
+    })
 }
 
 function injectStyle() {
@@ -149,6 +163,57 @@ a[aria-label="Premium"] > div > div[dir] > span:before {
     visibility: visible;
     content: "Twitter Blue";
 }
+
+/* ── New UI (2026-11, base-ui + Tailwind): icons are tagged with data-icon ── */
+
+svg[data-icon="icon-logo-x"] > path {
+    d: path('${twitterBlueBirdIconPath}');
+}
+
+a[href="/home"] svg[data-icon="icon-logo-x"] {
+    color: ${twitterBlue};
+}
+
+[data-color-scheme="dark"] a[href="/home"] svg[data-icon="icon-logo-x"] {
+    color: ${twitterGray};
+}
+
+svg[data-icon="icon-home"] > path {
+    d: path('${twitterHomeIconPath}');
+}
+
+svg[data-icon="icon-home-fill"] > path {
+    d: path('${twitterHomeActiveIconPath}');
+}
+
+/* Premium icon has two paths (badge + check); draw Twitter Blue on the first, hide the rest */
+svg[data-icon="icon-verified-premium"] > path:first-child,
+svg[data-icon="icon-verified-premium-fill"] > path:first-child {
+    d: path('${twitterBlueIconPath}');
+}
+
+svg[data-icon="icon-verified-premium"] > path:not(:first-child),
+svg[data-icon="icon-verified-premium-fill"] > path:not(:first-child) {
+    display: none;
+}
+
+a[aria-label="Premium"] span.text-headline2 {
+    font-size: 0;
+}
+
+a[aria-label="Premium"] span.text-headline2::before {
+    content: "Twitter Blue";
+    /* same formula X uses for .text-headline2 */
+    font-size: calc(17 / var(--x-root-font-size, 16) * 1rem * var(--x-font-scale, 1));
+}
+
+#sidebar-compose-post,
+[data-media-upload-dropzone] form button[data-slot="xds-button"].bg-btn-primary,
+[data-who-to-follow] button[data-slot="xds-button"].bg-btn-primary {
+    background-color: ${oldButtonStyle ? 'transparent!important' : 'rgb(215,219,220)'};
+    border: ${oldButtonStyle ? `2px solid ${twitterBlue}!important` : 'inherit'};
+    color: ${oldButtonStyle ? `${twitterBlue}!important` : 'inherit'};
+}
 `
     document.head.appendChild(style)
 }
@@ -192,11 +257,15 @@ function monitorHead() {
             }
         })
 
-        const shortcut = document.querySelector('link[rel="shortcut icon"]')
+        // Old UI uses rel="shortcut icon", new UI (2026-11) uses rel="icon"
+        const shortcut = document.querySelector('link[rel="shortcut icon"], link[rel="icon"]')
         if (shortcut) {
-            const hasNotification = document.querySelector(
-                'a[data-testid="AppTabBar_Notifications_Link"] svg ~ div[aria-live="polite"]',
-            )
+            const hasNotification =
+                // Title is "(3) Home / X" when there are unread notifications
+                /^\(\d+\)/.test(document.title) ||
+                !!document.querySelector(
+                    'a[data-testid="AppTabBar_Notifications_Link"] svg ~ div[aria-live="polite"]',
+                )
             const targetValue = hasNotification ? twitterFaviconWithDot : twitterFavicon
             if (shortcut.getAttribute('href') !== targetValue) {
                 shortcut.setAttribute('href', targetValue)
