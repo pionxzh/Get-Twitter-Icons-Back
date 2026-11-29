@@ -12,8 +12,8 @@
         "test:type": "tsc --noEmit",
         "test": "pnpm run test:type",
         "lint": "oxlint --ignore-pattern dist .",
-        "fmt": "oxfmt --write '!dist' .",
-        "fmt:check": "oxfmt --check '!dist' .",
+        "fmt": "oxfmt --write \"!dist\" .",
+        "fmt:check": "oxfmt --check \"!dist\" .",
         "prepare": "husky"
     },
     "dependencies": {
