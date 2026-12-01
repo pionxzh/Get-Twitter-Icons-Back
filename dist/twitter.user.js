@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Get Twitter Icons Back
 // @namespace    Pionxzh
-// @version      1.10.0
+// @version      1.10.1
 // @author       Pionxzh
 // @description  Brings back the blue bird icon on Twitter. No more 𝕏.
 // @license      MIT
@@ -252,22 +252,35 @@ button[data-slot="xds-button"].bg-btn-primary[aria-label*=" @"] {
                 if (meta && meta.getAttribute('content') !== targetValue)
                     meta.setAttribute('content', targetValue)
             })
-            const shortcut = document.querySelector('link[rel="shortcut icon"], link[rel="icon"]')
-            if (shortcut) {
-                const targetValue =
-                    /^\(\d+\)/.test(document.title) ||
-                    !!document.querySelector(
-                        'a[data-testid="AppTabBar_Notifications_Link"] svg ~ div[aria-live="polite"]',
-                    )
-                        ? twitterFaviconWithDot
-                        : twitterFavicon
-                if (shortcut.getAttribute('href') !== targetValue)
-                    shortcut.setAttribute('href', targetValue)
-            }
+            const targetValue = faviconTarget()
+            faviconLinks().forEach((link) => {
+                if (link.getAttribute('href') !== targetValue)
+                    link.setAttribute('href', targetValue)
+            })
         }
         sync()
         window.addEventListener('visibilitychange', sync)
         new MutationObserver(sync).observe(document.head, mutationObserverOptions)
+        const reapply = () => {
+            const targetValue = faviconTarget()
+            faviconLinks().forEach((link) => {
+                link.removeAttribute('href')
+                link.setAttribute('href', targetValue)
+            })
+        }
+        if (document.readyState === 'complete') reapply()
+        else window.addEventListener('load', reapply, { once: true })
+    }
+    function faviconLinks() {
+        return document.querySelectorAll('link[rel="shortcut icon"], link[rel="icon"]')
+    }
+    function faviconTarget() {
+        return /^\(\d+\)/.test(document.title) ||
+            !!document.querySelector(
+                'a[data-testid="AppTabBar_Notifications_Link"] svg ~ div[aria-live="polite"]',
+            )
+            ? twitterFaviconWithDot
+            : twitterFavicon
     }
     async function monitorTitle() {
         const titleEl = await waitForElement('head > title')
