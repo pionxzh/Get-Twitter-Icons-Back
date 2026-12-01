@@ -272,24 +272,47 @@ function monitorHead() {
             }
         })
 
-        // Old UI uses rel="shortcut icon", new UI (2026-11) uses rel="icon"
-        const shortcut = document.querySelector('link[rel="shortcut icon"], link[rel="icon"]')
-        if (shortcut) {
-            const hasNotification =
-                // Title is "(3) Home / X" when there are unread notifications
-                /^\(\d+\)/.test(document.title) ||
-                !!document.querySelector(
-                    'a[data-testid="AppTabBar_Notifications_Link"] svg ~ div[aria-live="polite"]',
-                )
-            const targetValue = hasNotification ? twitterFaviconWithDot : twitterFavicon
-            if (shortcut.getAttribute('href') !== targetValue) {
-                shortcut.setAttribute('href', targetValue)
+        // New UI's React can leave two icon links in <head>, and Chrome uses
+        // the last one, so update every one of them.
+        const targetValue = faviconTarget()
+        faviconLinks().forEach((link) => {
+            if (link.getAttribute('href') !== targetValue) {
+                link.setAttribute('href', targetValue)
             }
-        }
+        })
     }
     sync()
     window.addEventListener('visibilitychange', sync)
     new MutationObserver(sync).observe(document.head, mutationObserverOptions)
+
+    // Chrome ignores favicon href changes made while the page is still
+    // loading: the DOM says twitter.2.ico but the tab keeps the icon from the
+    // initial HTML. Re-apply once after load; dropping the attribute first
+    // makes Chrome see a change even when the href already matches.
+    const reapply = () => {
+        const targetValue = faviconTarget()
+        faviconLinks().forEach((link) => {
+            link.removeAttribute('href')
+            link.setAttribute('href', targetValue)
+        })
+    }
+    if (document.readyState === 'complete') reapply()
+    else window.addEventListener('load', reapply, { once: true })
+}
+
+// Old UI uses rel="shortcut icon", new UI (2026-11) uses rel="icon"
+function faviconLinks() {
+    return document.querySelectorAll('link[rel="shortcut icon"], link[rel="icon"]')
+}
+
+function faviconTarget() {
+    const hasNotification =
+        // Title is "(3) Home / X" when there are unread notifications
+        /^\(\d+\)/.test(document.title) ||
+        !!document.querySelector(
+            'a[data-testid="AppTabBar_Notifications_Link"] svg ~ div[aria-live="polite"]',
+        )
+    return hasNotification ? twitterFaviconWithDot : twitterFavicon
 }
 
 async function monitorTitle() {
